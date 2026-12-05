@@ -1,0 +1,1249 @@
+import React, { useState } from 'react';
+import { 
+  GraduationCap, 
+  ShieldAlert, 
+  CheckCircle2, 
+  Volume2, 
+  Eye, 
+  ArrowLeft, 
+  Sparkles, 
+  AlertTriangle, 
+  HelpCircle, 
+  Calculator, 
+  Languages, 
+  Check, 
+  ArrowRight
+} from 'lucide-react';
+import { AntiScamPill, PracticalTrack, EconomeseTranslation, LoanCalculationResult } from '../../types/conectadas';
+import { AccessibleHeader } from '../common/AccessibleHeader';
+import { LibrasContainer } from '../common/LibrasContainer';
+import { useSpeech } from '../../hooks/useSpeech';
+
+export const CentralAprender: React.FC = () => {
+  const { speak } = useSpeech();
+  const [activeSubTab, setActiveSubTab] = useState<'antigolpe' | 'gestao'>('antigolpe');
+  const [activeModalTool, setActiveModalTool] = useState<'none' | 'tradutor' | 'dividacara'>('none');
+  const [ariaFeedback, setAriaFeedback] = useState<string>('');
+
+  // -------------------------------------------------------------
+  // ESTADOS: PÍLULAS ANTI-GOLPE
+  // -------------------------------------------------------------
+  const [pills, setPills] = useState<AntiScamPill[]>([
+    {
+      id: 'pill-1',
+      title: 'Golpe do falso funcionário do banco',
+      durationMinutes: 2,
+      isCompleted: false,
+      howItWorks: 'Alguém liga dizendo ser da segurança do seu banco e fala que sua conta foi invadida. Eles pedem códigos que chegam por SMS.',
+      dangerSigns: [
+        'Pedem senhas ou códigos recebidos por SMS.',
+        'Colocam pressão para você fazer Pix imediatamente para "proteger" o dinheiro.',
+      ],
+      whatToDoNow: 'Desligue o telefone na hora. Banco de verdade nunca pede código por ligação nem manda fazer Pix de teste.',
+      quiz: [
+        {
+          id: 'q1',
+          prompt: 'Se alguém ligar dizendo ser do seu banco e pedir o código que acabou de chegar por SMS no seu celular, o que você deve fazer?',
+          options: [
+            { id: 'o1', text: 'Passar o código rápido para liberar a conta', isCorrect: false, feedback: 'Cuidado! Nenhum banco pede esse código. Isso é golpe!' },
+            { id: 'o2', text: 'Desligar a ligação imediatamente', isCorrect: true, feedback: 'Correto! Desligue na hora. O banco nunca liga pedindo senhas ou códigos.' },
+            { id: 'o3', text: 'Pedir para a pessoa ligar mais tarde', isCorrect: false, feedback: 'Não dê continuidade. A melhor defesa é desligar na hora.' },
+          ],
+        },
+        {
+          id: 'q2',
+          prompt: 'O banco pode pedir para você fazer um Pix para uma conta de segurança para testar o sistema?',
+          options: [
+            { id: 'o4', text: 'Sim, se o gerente confirmar', isCorrect: false, feedback: 'Não existe Pix de teste para conta de segurança. É golpe!' },
+            { id: 'o5', text: 'Não! Banco nenhum nunca pede isso', isCorrect: true, feedback: 'Perfeito! Não existe conta de teste nem Pix para segurança.' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'pill-2',
+      title: 'Golpe do Pix agendado ou falso',
+      durationMinutes: 2,
+      isCompleted: true, // Já concluída inicialmente
+      howItWorks: 'O cliente envia o comprovante de agendamento em vez de Pix pago na hora, e cancela logo após pegar o seu produto.',
+      dangerSigns: ['Comprovante mostra a palavra AGENDADO.', 'O dinheiro não consta no saldo do seu banco.'],
+      whatToDoNow: 'Só entregue a marmita ou produto após conferir o extrato no aplicativo do seu banco.',
+      quiz: [],
+    },
+    {
+      id: 'pill-3',
+      title: 'Link de empréstimo fácil no WhatsApp',
+      durationMinutes: 2,
+      isCompleted: false,
+      howItWorks: 'Prometem empréstimo para MEI com dinheiro na hora, mas exigem que você pague uma "taxa de liberação" antes.',
+      dangerSigns: ['Cobram dinheiro adiantado para aprovar o crédito.', 'Mensagem com português confuso ou links esquisitos.'],
+      whatToDoNow: 'Nunca pague para receber um empréstimo. Isso é crime e não existe.',
+      quiz: [],
+    },
+  ]);
+
+  const [selectedPill, setSelectedPill] = useState<AntiScamPill | null>(null);
+  const [showPillLibras, setShowPillLibras] = useState<boolean>(false);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
+
+  const completedPillsCount = pills.filter((p) => p.isCompleted).length;
+
+  const handleOpenPill = (pill: AntiScamPill) => {
+    setSelectedPill(pill);
+    setQuizAnswers({});
+    setShowPillLibras(false);
+    setAriaFeedback(`Abrindo alerta: ${pill.title}`);
+  };
+
+  const handleSelectQuizOption = (qId: string, optId: string) => {
+    setQuizAnswers((prev) => ({ ...prev, [qId]: optId }));
+  };
+
+  const handleCompletePill = () => {
+    if (!selectedPill) return;
+    setPills((prev) =>
+      prev.map((p) => (p.id === selectedPill.id ? { ...p, isCompleted: true } : p))
+    );
+    setSelectedPill(null);
+    const feedback = `Parabéns! Você concluiu o alerta ${selectedPill.title}.`;
+    setAriaFeedback(feedback);
+    speak(feedback);
+  };
+
+  // -------------------------------------------------------------
+  // ESTADOS: MICRO-TRILHAS DE GESTÃO PRÁTICA
+  // -------------------------------------------------------------
+  const [tracks, setTracks] = useState<PracticalTrack[]>([
+    {
+      id: 'track-1',
+      title: 'Como separar o dinheiro da casa e do negócio',
+      durationMinutes: 2,
+      isCompleted: false,
+      coreIdea: 'Quando você mistura o caixa das marmitas com as compras da casa, não sabe se teve lucro ou se está trabalhando de graça.',
+      practicalExample: {
+        breakdown: [
+          { item: 'Entrada das marmitas na semana', cost: 750.0 },
+          { item: 'Gasto com ingredientes e embalagem', cost: 350.0 },
+          { item: 'Lucro real do negócio livre', cost: 400.0 },
+        ],
+        totalCost: 350.0,
+        suggestedPrice: 750.0,
+        netProfit: 400.0,
+      },
+      dailyAction: 'Defina um valor fixo de retirada por semana para a sua casa e nunca tire do caixa na hora de pagar boletos pessoais.',
+    },
+    {
+      id: 'track-2',
+      title: 'Como colocar o preço certo no seu produto',
+      durationMinutes: 3,
+      isCompleted: false,
+      coreIdea: 'Cobrar só os ingredientes não paga seu trabalho nem o botijão de gás.',
+      practicalExample: {
+        breakdown: [
+          { item: 'Ingredientes por marmita', cost: 12.0 },
+          { item: 'Embalagem descartável', cost: 2.0 },
+          { item: 'Gás, luz e seu salário proporcional', cost: 5.0 },
+        ],
+        totalCost: 19.0,
+        suggestedPrice: 25.0,
+        netProfit: 6.0,
+      },
+      dailyAction: 'Adicione sempre a sua mão de obra no cálculo antes de definir o preço final.',
+    },
+    {
+      id: 'track-3',
+      title: 'Faturamento x Lucro: o que sobra de verdade',
+      durationMinutes: 2,
+      isCompleted: true, // Já concluída inicialmente
+      coreIdea: 'Faturamento é tudo o que entra. Lucro é o que sobra limpo depois de pagar as contas.',
+      practicalExample: {
+        breakdown: [
+          { item: 'Entrou no mês (Faturamento)', cost: 3250.0 },
+          { item: 'Gastos com insumos', cost: 1770.0 },
+        ],
+        totalCost: 1770.0,
+        suggestedPrice: 3250.0,
+        netProfit: 1480.0,
+      },
+      dailyAction: 'Nunca comemore o dinheiro que entrou antes de pagar os fornecedores da semana.',
+    },
+    {
+      id: 'track-4',
+      title: 'Como começar uma reserva de emergência',
+      durationMinutes: 3,
+      isCompleted: false,
+      coreIdea: 'Uma reserva evita que você recorra a empréstimos caros com juros abusivos quando o fogão quebrar.',
+      practicalExample: {
+        breakdown: [
+          { item: 'Guardar toda semana', cost: 25.0 },
+          { item: 'Em 4 semanas no mês', cost: 100.0 },
+          { item: 'Em 6 meses protegida', cost: 600.0 },
+        ],
+        totalCost: 0,
+        suggestedPrice: 600.0,
+        netProfit: 600.0,
+      },
+      dailyAction: 'Guarde 5 reais de cada entrega finalizada em um pote ou conta separada.',
+    },
+  ]);
+
+  const [selectedTrack, setSelectedTrack] = useState<PracticalTrack | null>(null);
+  const [showTrackLibras, setShowTrackLibras] = useState<boolean>(false);
+
+  const completedTracksCount = tracks.filter((t) => t.isCompleted).length;
+
+  const handleCompleteTrack = () => {
+    if (!selectedTrack) return;
+    setTracks((prev) =>
+      prev.map((t) => (t.id === selectedTrack.id ? { ...t, isCompleted: true } : t))
+    );
+    setSelectedTrack(null);
+    const feedback = `Parabéns! Aula concluída: ${selectedTrack.title}`;
+    setAriaFeedback(feedback);
+    speak(feedback);
+  };
+
+  // -------------------------------------------------------------
+  // FERRAMENTA 1: TRADUTOR DE ECONOMÊS
+  // -------------------------------------------------------------
+  const [difficultText, setDifficultText] = useState<string>('');
+  const [translatedResult, setTranslatedResult] = useState<EconomeseTranslation | null>(null);
+  const [showTranslatorLibras, setShowTranslatorLibras] = useState<boolean>(false);
+
+  const handleTranslate = (presetText?: string) => {
+    const textToUse = presetText || difficultText;
+    if (!textToUse.trim()) return;
+
+    if (textToUse.toLowerCase().includes('cet') || textToUse.toLowerCase().includes('iof')) {
+      setTranslatedResult({
+        summary: [
+          'Este empréstimo tem juros altos e taxas extras escondidas.',
+          'Se você atrasar as parcelas, o banco pode tomar seu equipamento de trabalho.',
+          'O valor final que você pagará será muito maior do que o recebido.',
+        ],
+        attentionPoints: [
+          'Juros mensais de 8,9% são considerados abusivos para o microcrédito.',
+          'Cobrança de TAC é proibida em vários formatos e aumenta a dívida.',
+          'Risco real de perder seus materiais de trabalho se a parcela atrasar.',
+        ],
+        glossary: [
+          { term: 'CET', definition: 'Custo Efetivo Total: a soma real de tudo que você paga (juros + taxas).' },
+          { term: 'IOF', definition: 'Imposto do Governo cobrado em qualquer empréstimo.' },
+          { term: 'TAC', definition: 'Tarifa de Cadastro: taxa extra que os bancos costumam embutir.' },
+          { term: 'Alienação Fiduciária', definition: 'Dar seu equipamento como garantia para o banco confiscar.' },
+        ],
+      });
+    } else {
+      setTranslatedResult({
+        summary: [
+          'Este fornecedor exige que você compre dele a cada 15 dias sem falta.',
+          'Se você quiser cancelar, terá que pagar 20% de multa sobre o valor total.',
+          'Todo ano o preço aumentará de acordo com a inflação do índice IGPM.',
+        ],
+        attentionPoints: [
+          'Obrigatoriedade de compra quinzenal compromete seu caixa em semanas fracas.',
+          'Multa de cancelamento pesada que prende você ao contrato.',
+          'Reajuste por IGPM costuma subir muito acima de outros índices.',
+        ],
+        glossary: [
+          { term: 'Multa Rescisória', definition: 'Valor que você deve pagar se desistir do contrato.' },
+          { term: 'IGPM', definition: 'Índice de inflação que reajusta aluguéis e contratos anualmente.' },
+        ],
+      });
+    }
+
+    setAriaFeedback('Texto traduzido para linguagem simples com sucesso!');
+  };
+
+  // -------------------------------------------------------------
+  // FERRAMENTA 2: DETECTOR DE DÍVIDA CARA
+  // -------------------------------------------------------------
+  const [loanAmount, setLoanAmount] = useState<string>('1000');
+  const [installmentAmount, setInstallmentAmount] = useState<string>('145');
+  const [monthsCount, setMonthsCount] = useState<string>('12');
+  const [loanResult, setLoanResult] = useState<LoanCalculationResult | null>(null);
+
+  const calculateLoan = (amountStr: string, instStr: string, monthsStr: string) => {
+    const principal = parseFloat(amountStr) || 0;
+    const inst = parseFloat(instStr) || 0;
+    const months = parseInt(monthsStr, 10) || 0;
+
+    if (principal <= 0 || inst <= 0 || months <= 0) return;
+
+    const baseProfit = 1480.0; // Lucro médio do negócio vindo do Painel
+    const totalPaid = inst * months;
+    const totalInterest = totalPaid - principal;
+    const interestPercentage = (totalInterest / principal) * 100;
+    const monthlyCommitment = (inst / baseProfit) * 100;
+
+    let riskLevel: 'danger' | 'warning' | 'safe' = 'safe';
+    let verdictTitle = 'CRÉDITO JUSTO E SAUDÁVEL';
+    let practicalAdvice = 'Essa parcela cabe tranquilamente no seu lucro e o custo de juros é adequado.';
+
+    if (interestPercentage > 35 || monthlyCommitment > 30) {
+      riskLevel = 'danger';
+      verdictTitle = 'ALERTA: DÍVIDA CARA / RISCO ALTO';
+      practicalAdvice = 'Cuidado! Essa parcela consome mais de 30% do que sobra no seu negócio por mês ou tem juros muito pesados.';
+    } else if (interestPercentage > 18 || monthlyCommitment > 20) {
+      riskLevel = 'warning';
+      verdictTitle = 'ATENÇÃO: CUSTO MÉDIO';
+      practicalAdvice = 'A parcela pode apertar em meses com menos vendas. Tente negociar menos juros.';
+    }
+
+    const calculated: LoanCalculationResult = {
+      requestedAmount: principal,
+      installmentAmount: inst,
+      monthsCount: months,
+      totalPaid,
+      totalInterest,
+      interestPercentage,
+      monthlyIncomeCommitmentPct: monthlyCommitment,
+      riskLevel,
+      verdictTitle,
+      practicalAdvice,
+    };
+
+    setLoanResult(calculated);
+    setAriaFeedback(`Cálculo realizado: ${verdictTitle}`);
+  };
+
+  const headerInstructions =
+    'Área Aprender. Aqui você encontra alertas anti-golpe com mini-quiz, aulas práticas de gestão, tradutor de economês e simulador de juros reais.';
+
+  return (
+    <div className="flex flex-col min-h-screen bg-[#FAF8F5] text-[#1A1A2E] pb-28">
+      <div className="sr-only" aria-live="polite" role="status">
+        {ariaFeedback}
+      </div>
+
+      <AccessibleHeader
+        title="Aprender & Proteger"
+        subtitle="Educação prática e sem jargões"
+        instructionTextToSpeak={headerInstructions}
+      />
+
+      {/* Sub-Abas do Topo */}
+      <div className="max-w-[440px] w-full mx-auto px-4 pt-3">
+        <div
+          role="tablist"
+          aria-label="Opções de aprendizado"
+          className="grid grid-cols-2 p-1.5 bg-[#E2E8F0] rounded-2xl gap-1.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSubTab === 'antigolpe'}
+            onClick={() => {
+              setActiveSubTab('antigolpe');
+              setSelectedPill(null);
+            }}
+            className={`min-h-[52px] rounded-xl font-black text-sm sm:text-base transition-all flex items-center justify-center gap-1.5 focus:outline-none focus:ring-4 focus:ring-[#B8E93B] ${
+              activeSubTab === 'antigolpe'
+                ? 'bg-[#5B21B6] text-white shadow-md'
+                : 'text-[#4B5563] hover:text-[#1A1A2E]'
+            }`}
+          >
+            <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+            Alertas Anti-Golpe
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSubTab === 'gestao'}
+            onClick={() => {
+              setActiveSubTab('gestao');
+              setSelectedTrack(null);
+            }}
+            className={`min-h-[52px] rounded-xl font-black text-sm sm:text-base transition-all flex items-center justify-center gap-1.5 focus:outline-none focus:ring-4 focus:ring-[#B8E93B] ${
+              activeSubTab === 'gestao'
+                ? 'bg-[#5B21B6] text-white shadow-md'
+                : 'text-[#4B5563] hover:text-[#1A1A2E]'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" aria-hidden="true" />
+            Gestão Prática
+          </button>
+        </div>
+      </div>
+
+      {/* ------------------------------------------------------------- */}
+      {/* ABA 1: ALERTAS ANTI-GOLPE COM MINI-QUIZ                       */}
+      {/* ------------------------------------------------------------- */}
+      {activeSubTab === 'antigolpe' && (
+        <main className="flex-1 px-4 py-4 max-w-[440px] w-full mx-auto space-y-4">
+          {!selectedPill ? (
+            <>
+              {/* Banner Destacado da Semana */}
+              <section
+                role="region"
+                aria-label="Alerta em destaque da semana"
+                className="bg-white border-[3px] border-[#D94E34] rounded-2xl p-4 shadow-md space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black uppercase tracking-wider bg-[#FEE2E2] text-[#DC2626] px-3 py-1 rounded-full">
+                    🚨 ALERTA DA SEMANA
+                  </span>
+                  <span className="text-xs font-bold text-[#64748B]">2 min</span>
+                </div>
+                <h3 className="text-xl font-black text-[#1A1A2E] leading-tight">
+                  Golpe do falso funcionário de banco
+                </h3>
+                <p className="text-sm font-semibold text-[#4B5563] leading-relaxed">
+                  Estão ligando pedindo código de SMS para &ldquo;desbloquear&rdquo; Pix. Banco de verdade nunca pede isso.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleOpenPill(pills[0])}
+                  className="w-full min-h-[52px] rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-black text-base flex items-center justify-center gap-2 shadow-md transition-all focus:outline-none focus:ring-4 focus:ring-[#B8E93B]"
+                >
+                  <Sparkles className="w-5 h-5 text-[#B8E93B]" aria-hidden="true" />
+                  <span>Abrir alerta e fazer quiz (2 min)</span>
+                </button>
+              </section>
+
+              {/* Contador de Conclusão */}
+              <div className="flex items-center justify-between text-sm font-bold text-[#4B5563] px-1">
+                <span>Progresso nos alertas:</span>
+                <span className="text-[#5B21B6] font-black">
+                  {completedPillsCount} de {pills.length} alertas concluídos
+                </span>
+              </div>
+
+              {/* Lista com 3 Pílulas */}
+              <div className="space-y-2.5">
+                {pills.map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => handleOpenPill(pill)}
+                    className="w-full text-left bg-white border-2 border-[#CBD5E1] hover:border-[#5B21B6] rounded-2xl p-4 shadow-xs flex items-center justify-between transition-all"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`p-2.5 rounded-xl ${
+                          pill.isCompleted ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F3E8FF] text-[#5B21B6]'
+                        }`}
+                      >
+                        {pill.isCompleted ? (
+                          <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+                        ) : (
+                          <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+                        )}
+                      </span>
+                      <div>
+                        <span className="block text-base font-bold text-[#1A1A2E] leading-tight">
+                          {pill.title}
+                        </span>
+                        <span className="text-xs text-[#64748B] font-medium">
+                          Duração: {pill.durationMinutes} minutos
+                        </span>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`text-xs font-black uppercase px-2.5 py-1 rounded-full ${
+                        pill.isCompleted
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          : 'bg-[#FAF8F5] text-[#5B21B6] border border-[#5B21B6]'
+                      }`}
+                    >
+                      {pill.isCompleted ? 'Concluído' : 'Aprender'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            /* Visão Interna da Pílula com Mini-Quiz */
+            <section className="space-y-4">
+              <button
+                type="button"
+                onClick={() => setSelectedPill(null)}
+                className="min-h-[44px] flex items-center gap-1.5 text-sm font-bold text-[#5B21B6] hover:underline"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                Voltar para lista de alertas
+              </button>
+
+              <div className="bg-white border-2 border-[#CBD5E1] rounded-2xl p-4 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xl font-black text-[#1A1A2E]">
+                    {selectedPill.title}
+                  </h3>
+                </div>
+
+                {/* Controles de Acessibilidade */}
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speak(
+                        `${selectedPill.title}. Como funciona: ${selectedPill.howItWorks}. Sinais de perigo: ${selectedPill.dangerSigns.join(' ')}. O que fazer: ${selectedPill.whatToDoNow}`
+                      )
+                    }
+                    className="flex-1 min-h-[48px] rounded-xl bg-[#FAF8F5] border-2 border-[#5B21B6] text-[#5B21B6] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                  >
+                    <Volume2 className="w-4 h-4 text-[#5B21B6]" aria-hidden="true" />
+                    Ouvir alerta
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPillLibras(!showPillLibras)}
+                    className="flex-1 min-h-[48px] rounded-xl bg-[#F3E8FF] border-2 border-[#8B5CF6] text-[#5B21B6] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                  >
+                    <Languages className="w-4 h-4 text-[#5B21B6]" aria-hidden="true" />
+                    {showPillLibras ? 'Ocultar Libras' : 'Ver em Libras'}
+                  </button>
+                </div>
+
+                {showPillLibras && (
+                  <LibrasContainer
+                    titleBadge="Libras • Alerta Anti-Golpe"
+                    currentPhrase={selectedPill.howItWorks}
+                    subtitles={[
+                      selectedPill.title,
+                      selectedPill.howItWorks,
+                      selectedPill.whatToDoNow,
+                    ]}
+                  />
+                )}
+
+                {/* 3 Blocos de Conteúdo */}
+                <div className="space-y-3 pt-2 text-sm leading-relaxed">
+                  <div className="p-3 bg-[#FAF8F5] rounded-xl border border-[#CBD5E1]">
+                    <span className="block text-xs font-black uppercase text-[#5B21B6] mb-0.5">
+                      Como funciona:
+                    </span>
+                    <p className="font-semibold text-[#1A1A2E]">{selectedPill.howItWorks}</p>
+                  </div>
+
+                  <div className="p-3 bg-[#FEF2F2] rounded-xl border border-[#FECACA]">
+                    <span className="block text-xs font-black uppercase text-[#DC2626] mb-0.5">
+                      2 Sinais de perigo:
+                    </span>
+                    <ul className="list-disc pl-4 font-semibold text-[#991B1B] space-y-1">
+                      {selectedPill.dangerSigns.map((sign, i) => (
+                        <li key={i}>{sign}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="p-3 bg-[#DCFCE7] rounded-xl border border-[#86EFAC]">
+                    <span className="block text-xs font-black uppercase text-[#15803D] mb-0.5">
+                      O que fazer na hora:
+                    </span>
+                    <p className="font-semibold text-[#14532D]">{selectedPill.whatToDoNow}</p>
+                  </div>
+                </div>
+
+                {/* Seção Mini-Quiz */}
+                {selectedPill.quiz.length > 0 && (
+                  <section
+                    aria-label="Mini-quiz de fixação"
+                    className="pt-3 border-t border-[#CBD5E1] space-y-4"
+                  >
+                    <h4 className="text-base font-black text-[#1A1A2E] flex items-center gap-1.5">
+                      <HelpCircle className="w-5 h-5 text-[#5B21B6]" aria-hidden="true" />
+                      Mini-Quiz Rápido (Teste seu olhar)
+                    </h4>
+
+                    {selectedPill.quiz.map((q, idx) => {
+                      const selectedOptId = quizAnswers[q.id];
+                      const chosenOpt = q.options.find((o) => o.id === selectedOptId);
+
+                      return (
+                        <div key={q.id} className="space-y-2">
+                          <p className="text-sm font-bold text-[#1A1A2E]">
+                            {idx + 1}. {q.prompt}
+                          </p>
+
+                          <div className="space-y-2">
+                            {q.options.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => handleSelectQuizOption(q.id, opt.id)}
+                                className={`w-full p-3 rounded-xl border-2 text-left text-xs sm:text-sm font-bold min-h-[52px] transition-all flex items-center justify-between ${
+                                  selectedOptId === opt.id
+                                    ? opt.isCorrect
+                                      ? 'border-[#15803D] bg-[#DCFCE7] text-[#15803D]'
+                                      : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]'
+                                    : 'border-[#CBD5E1] bg-white text-[#1A1A2E] hover:border-[#5B21B6]'
+                                }`}
+                              >
+                                <span>{opt.text}</span>
+                                {selectedOptId === opt.id && (
+                                  <span className="shrink-0 ml-2">
+                                    {opt.isCorrect ? '✓' : '✗'}
+                                  </span>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+
+                          {chosenOpt && (
+                            <div
+                              aria-live="polite"
+                              className={`p-3 rounded-xl text-xs sm:text-sm font-bold ${
+                                chosenOpt.isCorrect
+                                  ? 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]'
+                                  : 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]'
+                              }`}
+                            >
+                              {chosenOpt.feedback}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </section>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleCompletePill}
+                  className="w-full min-h-[56px] mt-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-black text-base shadow-md flex items-center justify-center gap-2"
+                >
+                  <Check className="w-5 h-5 text-[#B8E93B]" aria-hidden="true" />
+                  <span>Concluir alerta e voltar</span>
+                </button>
+              </div>
+            </section>
+          )}
+        </main>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* ABA 2: GESTÃO PRÁTICA & ATALHOS PARA FERRAMENTAS             */}
+      {/* ------------------------------------------------------------- */}
+      {activeSubTab === 'gestao' && (
+        <main className="flex-1 px-4 py-4 max-w-[440px] w-full mx-auto space-y-4">
+          {!selectedTrack ? (
+            <>
+              {/* Card Destaque Recomendado */}
+              <section
+                role="region"
+                aria-label="Trilha recomendada"
+                className="bg-white border-[3px] border-[#5B21B6] rounded-2xl p-4 shadow-md space-y-2.5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black uppercase tracking-wider bg-[#F3E8FF] text-[#5B21B6] px-3 py-1 rounded-full">
+                    RECOMENDADA PARA VOCÊ
+                  </span>
+                  <span className="text-xs font-bold text-[#64748B]">2 min</span>
+                </div>
+                <p className="text-xs font-bold text-[#64748B]">
+                  Notamos gastos mistos de casa e negócio esta semana. Essa aula rápida ajuda você!
+                </p>
+                <h3 className="text-xl font-black text-[#1A1A2E] leading-tight">
+                  Como separar o dinheiro da casa e do negócio
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTrack(tracks[0])}
+                  className="w-full min-h-[52px] rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-black text-base flex items-center justify-center gap-2 shadow-md transition-all focus:outline-none focus:ring-4 focus:ring-[#B8E93B]"
+                >
+                  <Sparkles className="w-5 h-5 text-[#B8E93B]" aria-hidden="true" />
+                  <span>Começar aula rápida (2 min)</span>
+                </button>
+              </section>
+
+              {/* Contador */}
+              <div className="flex items-center justify-between text-sm font-bold text-[#4B5563] px-1">
+                <span>Progresso nas aulas:</span>
+                <span className="text-[#5B21B6] font-black">
+                  {completedTracksCount} de {tracks.length} aulas concluídas
+                </span>
+              </div>
+
+              {/* Lista com 4 Micro-Trilhas */}
+              <div className="space-y-2.5">
+                {tracks.map((track) => (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => setSelectedTrack(track)}
+                    className="w-full text-left bg-white border-2 border-[#CBD5E1] hover:border-[#5B21B6] rounded-2xl p-4 shadow-xs flex items-center justify-between transition-all"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`p-2.5 rounded-xl ${
+                          track.isCompleted ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FAF8F5] text-[#5B21B6]'
+                        }`}
+                      >
+                        {track.isCompleted ? (
+                          <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+                        ) : (
+                          <GraduationCap className="w-6 h-6" aria-hidden="true" />
+                        )}
+                      </span>
+                      <div>
+                        <span className="block text-base font-bold text-[#1A1A2E] leading-tight">
+                          {track.title}
+                        </span>
+                        <span className="text-xs text-[#64748B] font-medium">
+                          Duração: {track.durationMinutes} minutos
+                        </span>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`text-xs font-black uppercase px-2.5 py-1 rounded-full ${
+                        track.isCompleted
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          : 'bg-[#FAF8F5] text-[#5B21B6] border border-[#5B21B6]'
+                      }`}
+                    >
+                      {track.isCompleted ? 'Concluída' : 'Começar'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Ferramentas do Dia a Dia (Tradutor e Detector de Dívida) */}
+              <section aria-label="Ferramentas práticas de cálculo" className="pt-2 space-y-2.5">
+                <h4 className="text-sm font-black text-[#64748B] uppercase tracking-wider">
+                  Ferramentas para o seu dia a dia
+                </h4>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveModalTool('tradutor')}
+                    className="p-3.5 bg-white border-2 border-[#CBD5E1] hover:border-[#5B21B6] rounded-2xl text-left shadow-xs transition-all flex flex-col justify-between min-h-[105px]"
+                  >
+                    <Languages className="w-6 h-6 text-[#5B21B6]" aria-hidden="true" />
+                    <div>
+                      <span className="block text-sm font-black text-[#1A1A2E] leading-tight">
+                        Tradutor de Economês
+                      </span>
+                      <span className="text-xs text-[#64748B]">Explicar termos difíceis</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      calculateLoan('1000', '145', '12');
+                      setActiveModalTool('dividacara');
+                    }}
+                    className="p-3.5 bg-white border-2 border-[#CBD5E1] hover:border-[#5B21B6] rounded-2xl text-left shadow-xs transition-all flex flex-col justify-between min-h-[105px]"
+                  >
+                    <Calculator className="w-6 h-6 text-[#5B21B6]" aria-hidden="true" />
+                    <div>
+                      <span className="block text-sm font-black text-[#1A1A2E] leading-tight">
+                        Detector de Dívida Cara
+                      </span>
+                      <span className="text-xs text-[#64748B]">Simular empréstimo</span>
+                    </div>
+                  </button>
+                </div>
+              </section>
+            </>
+          ) : (
+            /* Visão Interna da Aula */
+            <section className="space-y-4">
+              <button
+                type="button"
+                onClick={() => setSelectedTrack(null)}
+                className="min-h-[44px] flex items-center gap-1.5 text-sm font-bold text-[#5B21B6] hover:underline"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                Voltar para lista de aulas
+              </button>
+
+              <div className="bg-white border-2 border-[#CBD5E1] rounded-2xl p-4 shadow-sm space-y-3">
+                <h3 className="text-xl font-black text-[#1A1A2E]">
+                  {selectedTrack.title}
+                </h3>
+
+                {/* Controles de Voz e Libras */}
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speak(
+                        `${selectedTrack.title}. Ideia principal: ${selectedTrack.coreIdea}. Para fazer hoje: ${selectedTrack.dailyAction}`
+                      )
+                    }
+                    className="flex-1 min-h-[48px] rounded-xl bg-[#FAF8F5] border-2 border-[#5B21B6] text-[#5B21B6] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                  >
+                    <Volume2 className="w-4 h-4 text-[#5B21B6]" aria-hidden="true" />
+                    Ouvir aula
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowTrackLibras(!showTrackLibras)}
+                    className="flex-1 min-h-[48px] rounded-xl bg-[#F3E8FF] border-2 border-[#8B5CF6] text-[#5B21B6] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                  >
+                    <Languages className="w-4 h-4 text-[#5B21B6]" aria-hidden="true" />
+                    {showTrackLibras ? 'Ocultar Libras' : 'Ver em Libras'}
+                  </button>
+                </div>
+
+                {showTrackLibras && (
+                  <LibrasContainer
+                    titleBadge="Libras • Gestão Prática"
+                    currentPhrase={selectedTrack.coreIdea}
+                    subtitles={[selectedTrack.title, selectedTrack.coreIdea, selectedTrack.dailyAction]}
+                  />
+                )}
+
+                {/* 3 Blocos de Conteúdo Prático */}
+                <div className="space-y-3 pt-2 text-sm leading-relaxed">
+                  <div className="p-3 bg-[#FAF8F5] rounded-xl border border-[#CBD5E1]">
+                    <span className="block text-xs font-black uppercase text-[#5B21B6] mb-0.5">
+                      Ideia principal:
+                    </span>
+                    <p className="font-semibold text-[#1A1A2E]">{selectedTrack.coreIdea}</p>
+                  </div>
+
+                  <div className="p-3 bg-white rounded-xl border-2 border-[#CBD5E1] space-y-2">
+                    <span className="block text-xs font-black uppercase text-[#15803D]">
+                      Exemplo na prática (Conta real):
+                    </span>
+                    <div className="space-y-1">
+                      {selectedTrack.practicalExample.breakdown.map((item, idx) => (
+                        <div key={idx} className="flex justify-between text-xs sm:text-sm font-semibold text-[#4B5563]">
+                          <span>{item.item}:</span>
+                          <span>R$ {item.cost.toFixed(2).replace('.', ',')}</span>
+                        </div>
+                      ))}
+                      <div className="pt-2 border-t border-[#CBD5E1] flex justify-between font-black text-sm text-[#15803D]">
+                        <span>Lucro limpo que sobra:</span>
+                        <span>+ R$ {selectedTrack.practicalExample.netProfit.toFixed(2).replace('.', ',')}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-[#DCFCE7] rounded-xl border border-[#86EFAC]">
+                    <span className="block text-xs font-black uppercase text-[#15803D] mb-0.5">
+                      Para fazer hoje:
+                    </span>
+                    <p className="font-bold text-[#14532D]">{selectedTrack.dailyAction}</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCompleteTrack}
+                  className="w-full min-h-[56px] mt-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-black text-base shadow-md flex items-center justify-center gap-2"
+                >
+                  <Check className="w-5 h-5 text-[#B8E93B]" aria-hidden="true" />
+                  <span>Concluir aula e salvar</span>
+                </button>
+              </div>
+            </section>
+          )}
+        </main>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* MODAL / FERRAMENTA: TRADUTOR DE ECONOMÊS                      */}
+      {/* ------------------------------------------------------------- */}
+      {activeModalTool === 'tradutor' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tool-tradutor-title"
+          className="fixed inset-0 z-50 flex flex-col bg-[#FAF8F5] overflow-y-auto max-w-[440px] mx-auto pb-10"
+        >
+          <div className="p-4 border-b border-[#CBD5E1] bg-white flex items-center justify-between sticky top-0 z-20">
+            <button
+              type="button"
+              onClick={() => setActiveModalTool('none')}
+              className="flex items-center gap-1.5 font-bold text-[#5B21B6] min-h-[44px]"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              <span>Voltar</span>
+            </button>
+            <h3 id="tool-tradutor-title" className="text-lg font-black text-[#1A1A2E]">
+              Tradutor de Economês
+            </h3>
+            <div className="w-10" />
+          </div>
+
+          <div className="p-4 space-y-4">
+            {/* Chips de Teste Rápido */}
+            <div>
+              <span className="block text-xs font-bold text-[#64748B] mb-1.5">
+                Testes rápidos de contrato difícil:
+              </span>
+              <div className="flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const txt =
+                      'Proposta sujeita a CET de 8,9% a.m., incidência de IOF, tarifa de cadastro (TAC) e alienação fiduciária do equipamento em caso de mora.';
+                    setDifficultText(txt);
+                    handleTranslate(txt);
+                  }}
+                  className="w-full text-left p-2.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-bold text-[#1A1A2E] hover:bg-[#F3E8FF] transition-colors"
+                >
+                  ⚡ Testar: &ldquo;Texto de Empréstimo com CET e TAC&rdquo;
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const txt =
+                      'Pedido mínimo quinzenal com multa rescisória de 20% sobre o saldo contratual e reajuste anual pelo IGPM.';
+                    setDifficultText(txt);
+                    handleTranslate(txt);
+                  }}
+                  className="w-full text-left p-2.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-bold text-[#1A1A2E] hover:bg-[#F3E8FF] transition-colors"
+                >
+                  ⚡ Testar: &ldquo;Termo de Fornecedor com Multa e IGPM&rdquo;
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="difficult-input" className="block text-base font-bold text-[#1A1A2E] mb-1">
+                Cole o texto difícil ou cláusula:
+              </label>
+              <textarea
+                id="difficult-input"
+                rows={3}
+                value={difficultText}
+                onChange={(e) => setDifficultText(e.target.value)}
+                placeholder="Exemplo: Cole trecho de um contrato bancário..."
+                className="w-full p-3 rounded-xl border-2 border-[#CBD5E1] bg-white text-base font-medium text-[#1A1A2E] focus:outline-none focus:border-[#5B21B6]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleTranslate()}
+              disabled={!difficultText.trim()}
+              className="w-full min-h-[52px] rounded-xl bg-[#5B21B6] text-white font-black text-base shadow-md disabled:opacity-40"
+            >
+              Traduzir para Linguagem Simples
+            </button>
+
+            {/* Resultado da Tradução */}
+            {translatedResult && (
+              <section aria-label="Resultado da tradução" className="space-y-3 pt-2">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speak(
+                        `Tradução simples: ${translatedResult.summary.join(' ')}. Pontos de atenção: ${translatedResult.attentionPoints.join(' ')}`
+                      )
+                    }
+                    className="flex-1 min-h-[48px] rounded-xl bg-white border-2 border-[#5B21B6] text-[#5B21B6] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                  >
+                    <Volume2 className="w-4 h-4 text-[#5B21B6]" aria-hidden="true" />
+                    Ouvir tradução
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowTranslatorLibras(!showTranslatorLibras)}
+                    className="flex-1 min-h-[48px] rounded-xl bg-[#F3E8FF] border-2 border-[#8B5CF6] text-[#5B21B6] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                  >
+                    <Languages className="w-4 h-4 text-[#5B21B6]" aria-hidden="true" />
+                    {showTranslatorLibras ? 'Ocultar Libras' : 'Ver em Libras'}
+                  </button>
+                </div>
+
+                {showTranslatorLibras && (
+                  <LibrasContainer
+                    titleBadge="Libras • Tradutor de Economês"
+                    currentPhrase={translatedResult.summary[0]}
+                    subtitles={translatedResult.summary}
+                  />
+                )}
+
+                {/* Card 1: O que significa na prática */}
+                <div className="bg-white border-2 border-[#CBD5E1] rounded-2xl p-4 space-y-2">
+                  <h4 className="text-base font-black text-[#1A1A2E]">
+                    O que isso significa na prática:
+                  </h4>
+                  <ul className="space-y-1.5 text-sm font-semibold text-[#4B5563]">
+                    {translatedResult.summary.map((phrase, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <span className="text-[#5B21B6] font-black">✓</span>
+                        <span>{phrase}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Card 2: 3 Pontos de Atenção */}
+                <div className="bg-[#FFFBEB] border-2 border-[#D97706] rounded-2xl p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-[#B45309] font-black text-base">
+                    <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+                    Pontos de Atenção e Riscos:
+                  </div>
+                  <ol className="space-y-1.5 text-sm font-bold text-[#78350F] list-decimal pl-4">
+                    {translatedResult.attentionPoints.map((pt, i) => (
+                      <li key={i}>{pt}</li>
+                    ))}
+                  </ol>
+                </div>
+
+                {/* Card 3: Mini-glossário */}
+                <div className="bg-white border border-[#CBD5E1] rounded-2xl p-4 space-y-2">
+                  <h4 className="text-sm font-black text-[#64748B] uppercase tracking-wider">
+                    Palavras difíceis explicadas:
+                  </h4>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    {translatedResult.glossary.map((g, i) => (
+                      <div key={i} className="border-b border-[#E2E8F0] pb-1.5 last:border-none">
+                        <strong className="text-[#5B21B6] block">{g.term}:</strong>
+                        <span className="text-[#4B5563]">{g.definition}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveModalTool('dividacara');
+                    calculateLoan('1000', '145', '12');
+                  }}
+                  className="w-full min-h-[52px] bg-[#FAF8F5] border-2 border-[#5B21B6] text-[#5B21B6] font-black text-sm rounded-xl flex items-center justify-center gap-2"
+                >
+                  <Calculator className="w-4 h-4" aria-hidden="true" />
+                  Simular se o empréstimo cabe no meu caixa
+                </button>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* MODAL / FERRAMENTA: DETECTOR DE DÍVIDA CARA                    */}
+      {/* ------------------------------------------------------------- */}
+      {activeModalTool === 'dividacara' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tool-dividacara-title"
+          className="fixed inset-0 z-50 flex flex-col bg-[#FAF8F5] overflow-y-auto max-w-[440px] mx-auto pb-10"
+        >
+          <div className="p-4 border-b border-[#CBD5E1] bg-white flex items-center justify-between sticky top-0 z-20">
+            <button
+              type="button"
+              onClick={() => setActiveModalTool('none')}
+              className="flex items-center gap-1.5 font-bold text-[#5B21B6] min-h-[44px]"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              <span>Voltar</span>
+            </button>
+            <h3 id="tool-dividacara-title" className="text-lg font-black text-[#1A1A2E]">
+              Detector de Dívida Cara
+            </h3>
+            <div className="w-10" />
+          </div>
+
+          <div className="p-4 space-y-4">
+            {/* Chips de Teste Rápido */}
+            <div>
+              <span className="block text-xs font-bold text-[#64748B] mb-1.5">
+                Simulações de demonstração:
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoanAmount('1000');
+                    setInstallmentAmount('145');
+                    setMonthsCount('12');
+                    calculateLoan('1000', '145', '12');
+                  }}
+                  className="p-2 rounded-xl border border-[#CBD5E1] bg-white text-xs font-bold text-[#DC2626] hover:bg-[#FEF2F2]"
+                >
+                  🚨 Dívida Cara
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoanAmount('3000');
+                    setInstallmentAmount('650');
+                    setMonthsCount('8');
+                    calculateLoan('3000', '650', '8');
+                  }}
+                  className="p-2 rounded-xl border border-[#CBD5E1] bg-white text-xs font-bold text-[#B45309] hover:bg-[#FFFBEB]"
+                >
+                  ⚠️ Pesada
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoanAmount('1000');
+                    setInstallmentAmount('95');
+                    setMonthsCount('12');
+                    calculateLoan('1000', '95', '12');
+                  }}
+                  className="p-2 rounded-xl border border-[#CBD5E1] bg-white text-xs font-bold text-[#15803D] hover:bg-[#F0FDF4]"
+                >
+                  ✓ Crédito Justo
+                </button>
+              </div>
+            </div>
+
+            {/* Inputs do Formulário */}
+            <div className="space-y-3 bg-white p-4 rounded-2xl border-2 border-[#CBD5E1]">
+              <div>
+                <label htmlFor="loan-amount-input" className="block text-sm font-bold text-[#1A1A2E] mb-1">
+                  Quanto você quer pegar? (R$)
+                </label>
+                <input
+                  id="loan-amount-input"
+                  type="number"
+                  inputMode="decimal"
+                  value={loanAmount}
+                  onChange={(e) => setLoanAmount(e.target.value)}
+                  className="w-full min-h-[52px] px-3.5 rounded-xl border-2 border-[#CBD5E1] bg-[#FAF8F5] text-lg font-black text-[#1A1A2E] focus:outline-none focus:border-[#5B21B6]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="inst-amount-input" className="block text-sm font-bold text-[#1A1A2E] mb-1">
+                  Valor de cada parcela (R$)
+                </label>
+                <input
+                  id="inst-amount-input"
+                  type="number"
+                  inputMode="decimal"
+                  value={installmentAmount}
+                  onChange={(e) => setInstallmentAmount(e.target.value)}
+                  className="w-full min-h-[52px] px-3.5 rounded-xl border-2 border-[#CBD5E1] bg-[#FAF8F5] text-lg font-black text-[#1A1A2E] focus:outline-none focus:border-[#5B21B6]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="months-input" className="block text-sm font-bold text-[#1A1A2E] mb-1">
+                  Quantos meses vai pagar?
+                </label>
+                <input
+                  id="months-input"
+                  type="number"
+                  inputMode="numeric"
+                  value={monthsCount}
+                  onChange={(e) => setMonthsCount(e.target.value)}
+                  className="w-full min-h-[52px] px-3.5 rounded-xl border-2 border-[#CBD5E1] bg-[#FAF8F5] text-lg font-black text-[#1A1A2E] focus:outline-none focus:border-[#5B21B6]"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => calculateLoan(loanAmount, installmentAmount, monthsCount)}
+                className="w-full min-h-[52px] rounded-xl bg-[#5B21B6] text-white font-black text-base shadow-md hover:bg-[#4C1D95]"
+              >
+                Ver custo real agora
+              </button>
+            </div>
+
+            {/* Resultado do Cálculo */}
+            {loanResult && (
+              <section
+                role="region"
+                aria-live="polite"
+                className={`rounded-2xl p-4 border-[3px] shadow-md space-y-3 ${
+                  loanResult.riskLevel === 'danger'
+                    ? 'bg-[#FEF2F2] border-[#DC2626]'
+                    : loanResult.riskLevel === 'warning'
+                    ? 'bg-[#FFFBEB] border-[#D97706]'
+                    : 'bg-[#F0FDF4] border-[#15803D]'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {loanResult.riskLevel === 'danger' ? (
+                    <AlertTriangle className="w-6 h-6 text-[#DC2626]" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="w-6 h-6 text-[#15803D]" aria-hidden="true" />
+                  )}
+                  <h4
+                    className={`text-lg font-black ${
+                      loanResult.riskLevel === 'danger'
+                        ? 'text-[#DC2626]'
+                        : loanResult.riskLevel === 'warning'
+                        ? 'text-[#B45309]'
+                        : 'text-[#15803D]'
+                    }`}
+                  >
+                    {loanResult.verdictTitle}
+                  </h4>
+                </div>
+
+                <div className="bg-white rounded-xl p-3 border border-[#CBD5E1] space-y-1.5 text-sm font-bold text-[#1A1A2E]">
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Você pega hoje:</span>
+                    <span>R$ {loanResult.requestedAmount.toFixed(2).replace('.', ',')}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Você devolve no total:</span>
+                    <span>R$ {loanResult.totalPaid.toFixed(2).replace('.', ',')}</span>
+                  </div>
+                  <div className="flex justify-between pt-1 border-t border-[#CBD5E1]">
+                    <span className="text-[#DC2626]">Só de juros extras:</span>
+                    <span className="text-[#DC2626]">
+                      + R$ {loanResult.totalInterest.toFixed(2).replace('.', ',')} (+
+                      {loanResult.interestPercentage.toFixed(0)}%)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Sub-card: Impacto no lucro */}
+                <div className="bg-white/80 rounded-xl p-3 border border-current space-y-2">
+                  <span className="block text-xs font-black uppercase text-[#1A1A2E]">
+                    Impacto no lucro do seu negócio (R$ 1.480/mês):
+                  </span>
+
+                  <div
+                    role="progressbar"
+                    aria-valuenow={Math.min(100, Math.round(loanResult.monthlyIncomeCommitmentPct))}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="w-full bg-[#E2E8F0] h-3.5 rounded-full overflow-hidden"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        loanResult.riskLevel === 'danger'
+                          ? 'bg-[#DC2626]'
+                          : loanResult.riskLevel === 'warning'
+                          ? 'bg-[#D97706]'
+                          : 'bg-[#15803D]'
+                      }`}
+                      style={{
+                        width: `${Math.min(100, Math.round(loanResult.monthlyIncomeCommitmentPct))}%`,
+                      }}
+                    />
+                  </div>
+
+                  <p className="text-xs sm:text-sm font-bold text-[#1A1A2E]">
+                    Essa parcela consome{' '}
+                    <strong>{loanResult.monthlyIncomeCommitmentPct.toFixed(1)}%</strong> do lucro médio do seu negócio.
+                  </p>
+                  <p className="text-xs font-semibold text-[#4B5563]">{loanResult.practicalAdvice}</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    speak(
+                      `${loanResult.verdictTitle}. Você pega ${loanResult.requestedAmount} reais e devolve ${loanResult.totalPaid} reais. Só de juros são ${loanResult.totalInterest} reais. ${loanResult.practicalAdvice}`
+                    )
+                  }
+                  className="w-full min-h-[48px] rounded-xl bg-white border-2 border-current font-black text-xs sm:text-sm flex items-center justify-center gap-2"
+                >
+                  <Volume2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Ouvir explicação completa</span>
+                </button>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
