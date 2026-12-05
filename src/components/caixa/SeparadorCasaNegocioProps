@@ -1,0 +1,389 @@
+import React, { useState } from 'react';
+import { 
+  Briefcase, 
+  Home, 
+  HelpCircle, 
+  CheckCircle2, 
+  RefreshCw, 
+  ArrowRight,
+  Split
+} from 'lucide-react';
+import { AccessibleHeader } from '../common/AccessibleHeader';
+import { useSpeech } from '../../hooks/useSpeech';
+
+interface SeparadorCasaNegocioProps {
+  onBack?: () => void;
+  onNavigateToDashboard?: () => void;
+}
+
+interface ClassifiedItem {
+  id: string;
+  description: string;
+  amount: number;
+  type: 'income' | 'expense';
+  category: 'business' | 'home' | 'split';
+  sourceTag: string;
+}
+
+export const SeparadorCasaNegocio: React.FC<SeparadorCasaNegocioProps> = ({
+  onBack,
+  onNavigateToDashboard,
+}) => {
+  const { speak } = useSpeech();
+  const [ariaFeedback, setAriaFeedback] = useState<string>('');
+  const [hasPendingGasItem, setHasPendingGasItem] = useState<boolean>(true);
+
+  // Itens classificados
+  const [organizedItems, setOrganizedItems] = useState<ClassifiedItem[]>([
+    {
+      id: 'item-1',
+      description: 'Venda de 5 marmitas',
+      amount: 125.0,
+      type: 'income',
+      category: 'business',
+      sourceTag: 'Negócio (Automático)',
+    },
+    {
+      id: 'item-2',
+      description: 'Embalagens descartáveis',
+      amount: 45.0,
+      type: 'expense',
+      category: 'business',
+      sourceTag: 'Negócio (Automático)',
+    },
+    {
+      id: 'item-3',
+      description: 'Compras pessoais mercado',
+      amount: 82.0,
+      type: 'expense',
+      category: 'home',
+      sourceTag: 'Casa (Automático)',
+    },
+  ]);
+
+  // Recálculo dinâmico em tempo real
+  const businessBalance = organizedItems.reduce((acc, item) => {
+    if (item.category === 'business') {
+      return item.type === 'income' ? acc + item.amount : acc - item.amount;
+    }
+    if (item.category === 'split') {
+      const half = item.amount / 2;
+      return item.type === 'income' ? acc + half : acc - half;
+    }
+    return acc;
+  }, 0);
+
+  const homeExpenses = organizedItems.reduce((acc, item) => {
+    if (item.category === 'home') {
+      return acc + item.amount;
+    }
+    if (item.category === 'split') {
+      return acc + item.amount / 2;
+    }
+    return acc;
+  }, 0);
+
+  const handleResolveGasDecision = (choice: 'business' | 'home' | 'split') => {
+    let newItem: ClassifiedItem;
+    let speechMessage = '';
+
+    if (choice === 'business') {
+      newItem = {
+        id: 'gas-decision-item',
+        description: 'Botijão de Gás',
+        amount: 110.0,
+        type: 'expense',
+        category: 'business',
+        sourceTag: 'Negócio (Manual)',
+      };
+      speechMessage = 'Botijão de gás colocado integralmente como gasto do negócio.';
+    } else if (choice === 'home') {
+      newItem = {
+        id: 'gas-decision-item',
+        description: 'Botijão de Gás',
+        amount: 110.0,
+        type: 'expense',
+        category: 'home',
+        sourceTag: 'Casa (Manual)',
+      };
+      speechMessage = 'Botijão de gás colocado integralmente como gasto da casa.';
+    } else {
+      newItem = {
+        id: 'gas-decision-item',
+        description: 'Botijão de Gás (Dividido)',
+        amount: 110.0,
+        type: 'expense',
+        category: 'split',
+        sourceTag: 'Meio a Meio (R$ 55 cada)',
+      };
+      speechMessage = 'Botijão de gás dividido meio a meio: 55 reais para a casa e 55 reais para o negócio.';
+    }
+
+    setOrganizedItems((prev) => [newItem, ...prev]);
+    setHasPendingGasItem(false);
+    setAriaFeedback(speechMessage);
+    speak(speechMessage);
+  };
+
+  const handleToggleCategory = (id: string) => {
+    setOrganizedItems((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item;
+
+        const newCat = item.category === 'business' ? 'home' : 'business';
+        const tag = newCat === 'business' ? 'Negócio (Alterado)' : 'Casa (Alterado)';
+        const announcement = `${item.description} agora foi movido para ${newCat === 'business' ? 'Negócio' : 'Casa'}.`;
+
+        setAriaFeedback(announcement);
+        speak(announcement);
+
+        return {
+          ...item,
+          category: newCat,
+          sourceTag: tag,
+        };
+      })
+    );
+  };
+
+  const headerInstructions =
+    'Tela de separação Casa ou Negócio. Veja o resumo em tempo real do caixa do negócio e gastos da casa. Decida os itens pendentes e alterne categorias tocando em trocar.';
+
+  return (
+    <div className="flex flex-col min-h-screen bg-[#FAF8F5] text-[#1A1A2E] pb-28">
+      <div className="sr-only" aria-live="polite" role="status">
+        {ariaFeedback}
+      </div>
+
+      <AccessibleHeader
+        title="Casa ou Negócio?"
+        subtitle="Separe as contas sem complicação"
+        showBack={Boolean(onBack)}
+        onBack={onBack}
+        instructionTextToSpeak={headerInstructions}
+      />
+
+      <main className="flex-1 px-4 py-4 max-w-[440px] w-full mx-auto space-y-4">
+        {/* RESUMO EM TEMPO REAL: 2 CARDS NO TOPO */}
+        <section
+          aria-label="Resumo em tempo real do caixa"
+          className="grid grid-cols-2 gap-3"
+        >
+          {/* Card Caixa do Negócio */}
+          <div className="bg-[#DCFCE7] border-2 border-[#15803D] rounded-2xl p-3.5 shadow-sm flex flex-col justify-between min-h-[110px]">
+            <div className="flex items-center gap-1.5 text-[#15803D]">
+              <Briefcase className="w-4 h-4" aria-hidden="true" />
+              <span className="text-xs font-black uppercase tracking-wider">
+                Caixa Negócio
+              </span>
+            </div>
+            <div>
+              <span className="block text-xl sm:text-2xl font-black text-[#15803D] leading-tight">
+                {businessBalance >= 0 ? '+ ' : '- '}R${' '}
+                {Math.abs(businessBalance).toFixed(2).replace('.', ',')}
+              </span>
+              <span className="text-[11px] font-bold text-[#14532D]">
+                Livre para o trabalho
+              </span>
+            </div>
+          </div>
+
+          {/* Card Gastos da Casa (Separado) */}
+          <div className="bg-[#FEF3C7] border-2 border-[#D97706] rounded-2xl p-3.5 shadow-sm flex flex-col justify-between min-h-[110px]">
+            <div className="flex items-center gap-1.5 text-[#B45309]">
+              <Home className="w-4 h-4" aria-hidden="true" />
+              <span className="text-xs font-black uppercase tracking-wider">
+                Gastos da Casa
+              </span>
+            </div>
+            <div>
+              <span className="block text-xl sm:text-2xl font-black text-[#B45309] leading-tight">
+                - R$ {homeExpenses.toFixed(2).replace('.', ',')}
+              </span>
+              <span className="text-[11px] font-bold text-[#78350F]">
+                Separado do negócio
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* ÁREA DE DECISÃO RÁPIDA: ITEM AMBÍGUO PENDENTE */}
+        {hasPendingGasItem ? (
+          <section
+            role="region"
+            aria-label="Item ambíguo aguardando sua decisão"
+            className="bg-white border-[3px] border-[#5B21B6] rounded-2xl p-4 shadow-md space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider bg-[#F3E8FF] text-[#5B21B6] px-3 py-1 rounded-full border border-[#8B5CF6]">
+                <HelpCircle className="w-4 h-4 text-[#5B21B6]" aria-hidden="true" />
+                Precisa da sua confirmação
+              </span>
+              <span className="text-xs font-bold text-[#64748B]">1 pendente</span>
+            </div>
+
+            <div>
+              <h3 className="text-xl font-black text-[#1A1A2E] leading-tight">
+                Botijão de Gás — Saída: - R$ 110,00
+              </h3>
+              <p className="mt-1 text-sm font-medium text-[#4B5563] leading-relaxed">
+                Esse gasto costuma servir para cozinhar na casa e para preparar as marmitas. Onde devo colocar?
+              </p>
+            </div>
+
+            {/* 3 Botões Grandes Empilhados com Altura >= 56px */}
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => handleResolveGasDecision('business')}
+                className="w-full min-h-[56px] px-4 rounded-xl border-2 border-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#15803D] font-black text-base flex items-center justify-between transition-all focus:outline-none focus:ring-4 focus:ring-[#B8E93B]"
+              >
+                <div className="flex items-center gap-2">
+                  <Briefcase className="w-5 h-5" aria-hidden="true" />
+                  <span>Só do Negócio</span>
+                </div>
+                <span className="text-sm font-extrabold">(R$ 110,00)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleResolveGasDecision('home')}
+                className="w-full min-h-[56px] px-4 rounded-xl border-2 border-[#D97706] bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#B45309] font-black text-base flex items-center justify-between transition-all focus:outline-none focus:ring-4 focus:ring-[#B8E93B]"
+              >
+                <div className="flex items-center gap-2">
+                  <Home className="w-5 h-5" aria-hidden="true" />
+                  <span>Só da Casa</span>
+                </div>
+                <span className="text-sm font-extrabold">(R$ 110,00)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleResolveGasDecision('split')}
+                className="w-full min-h-[56px] px-4 rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-black text-base flex items-center justify-between transition-all shadow-sm focus:outline-none focus:ring-4 focus:ring-[#B8E93B]"
+              >
+                <div className="flex items-center gap-2">
+                  <Split className="w-5 h-5 text-[#B8E93B]" aria-hidden="true" />
+                  <span>Meio a Meio</span>
+                </div>
+                <span className="text-sm font-bold text-[#B8E93B]">(R$ 55,00 cada)</span>
+              </button>
+            </div>
+          </section>
+        ) : (
+          <div className="bg-[#DCFCE7] border-2 border-[#15803D] rounded-2xl p-4 shadow-sm flex items-start gap-3 animate-in fade-in">
+            <CheckCircle2 className="w-7 h-7 text-[#15803D] shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <h4 className="text-base font-black text-[#15803D] leading-tight">
+                Tudo separado com sucesso!
+              </h4>
+              <p className="mt-1 text-sm font-bold text-[#166534] leading-relaxed">
+                O dinheiro da sua casa não está mais misturado com o do seu negócio.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* LISTA DE ITENS JÁ ORGANIZADOS */}
+        <section aria-labelledby="organized-list-heading" className="space-y-3 pt-2">
+          <div className="flex items-center justify-between">
+            <h3
+              id="organized-list-heading"
+              className="text-lg font-black text-[#1A1A2E]"
+            >
+              Organizados Automaticamente
+            </h3>
+            <span className="text-xs font-bold text-[#64748B]">
+              {organizedItems.length} itens
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {organizedItems.map((item) => {
+              const isBusiness = item.category === 'business';
+              const isSplit = item.category === 'split';
+              const isIncome = item.type === 'income';
+
+              return (
+                <div
+                  key={item.id}
+                  className="bg-white border-2 border-[#CBD5E1] rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`p-2.5 rounded-xl ${
+                        isBusiness
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          : isSplit
+                          ? 'bg-[#F3E8FF] text-[#5B21B6]'
+                          : 'bg-[#FEF3C7] text-[#B45309]'
+                      }`}
+                    >
+                      {isBusiness ? (
+                        <Briefcase className="w-5 h-5" aria-hidden="true" />
+                      ) : isSplit ? (
+                        <Split className="w-5 h-5" aria-hidden="true" />
+                      ) : (
+                        <Home className="w-5 h-5" aria-hidden="true" />
+                      )}
+                    </span>
+
+                    <div>
+                      <span className="block text-base font-bold text-[#1A1A2E] leading-tight">
+                        {item.description}
+                      </span>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span
+                          className={`text-xs font-black ${
+                            isIncome ? 'text-[#15803D]' : 'text-[#DC2626]'
+                          }`}
+                        >
+                          {isIncome ? '+ ' : '- '}R${' '}
+                          {item.amount.toFixed(2).replace('.', ',')}
+                        </span>
+                        <span className="text-xs text-[#64748B]">•</span>
+                        <span className="text-[11px] font-bold text-[#64748B]">
+                          {item.sourceTag}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Botão Acessível de Trocar com target confortável */}
+                  {!isSplit && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleCategory(item.id)}
+                      aria-label={`Trocar ${item.description} para ${
+                        isBusiness ? 'Gastos da Casa' : 'Caixa do Negócio'
+                      }`}
+                      className="min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#EDE9FE] hover:border-[#5B21B6] text-xs font-black text-[#5B21B6] flex items-center gap-1 transition-all focus:outline-none focus:ring-4 focus:ring-[#B8E93B]"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                      Trocar
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+
+      {/* BOTÃO DE AÇÃO INFERIOR */}
+      {onNavigateToDashboard && (
+        <footer className="fixed bottom-0 left-0 right-0 z-30 max-w-[440px] mx-auto bg-white/95 backdrop-blur-sm border-t-2 border-[#CBD5E1] p-4 shadow-lg">
+          <button
+            type="button"
+            onClick={onNavigateToDashboard}
+            className="w-full min-h-[56px] rounded-xl bg-[#5B21B6] hover:bg-[#4C1D95] text-white font-black text-lg transition-all flex items-center justify-center gap-2 shadow-md focus:outline-none focus:ring-4 focus:ring-[#B8E93B]"
+          >
+            <span>Ver meu Painel do Negócio</span>
+            <ArrowRight className="w-5 h-5 text-[#B8E93B]" aria-hidden="true" />
+          </button>
+        </footer>
+      )}
+    </div>
+  );
+};
+
