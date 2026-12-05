@@ -1,0 +1,351 @@
+import React, { useState } from 'react';
+import { 
+  Volume2, 
+  Languages, 
+  Smartphone, 
+  Mic, 
+  CheckCircle2, 
+  Sparkles, 
+  Check 
+} from 'lucide-react';
+import { SensoryPreference, BusinessProfile } from '../../types/conectadas';
+import { AccessibleHeader } from '../common/AccessibleHeader';
+import { LibrasContainer } from '../common/LibrasContainer';
+
+interface OnboardingMultimodalProps {
+  onComplete: (profile: BusinessProfile) => void;
+}
+
+interface SensoryOption {
+  id: SensoryPreference;
+  title: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+}
+
+const SENSORY_OPTIONS: SensoryOption[] = [
+  {
+    id: 'screen_reader',
+    title: 'Leitor de Tela e Voz',
+    description: 'Botões falados, sem gráficos complicados e controle por áudio.',
+    icon: Volume2,
+  },
+  {
+    id: 'libras',
+    title: 'Libras e Linguagem Simples',
+    description: 'Suporte visual em Libras e textos curtos sem palavras difíceis.',
+    icon: Languages,
+  },
+  {
+    id: 'standard',
+    title: 'Padrão Simples (Áudio e Toque)',
+    description: 'Letras grandes, visual limpo e registro rápido falando.',
+    icon: Smartphone,
+  },
+];
+
+const BUSINESS_CHIPS = [
+  'Marmitas e Doces',
+  'Artesanato',
+  'Beleza e Cuidados',
+  'Comércio e Revenda',
+];
+
+export const OnboardingMultimodal: React.FC<OnboardingMultimodalProps> = ({ onComplete }) => {
+  const [step, setStep] = useState<1 | 2>(1);
+  const [selectedSensory, setSelectedSensory] = useState<SensoryPreference | null>(null);
+  const [businessName, setBusinessName] = useState<string>('');
+  const [isListening, setIsListening] = useState<boolean>(false);
+  const [ariaFeedback, setAriaFeedback] = useState<string>('');
+  const [showSuccessModal, setShowSuccessModal] = useState<boolean>(false);
+
+  const handleSelectSensory = (option: SensoryOption) => {
+    setSelectedSensory(option.id);
+    setAriaFeedback(`Opção selecionada: ${option.title}. ${option.description}`);
+  };
+
+  const handleSimulateVoiceInput = () => {
+    setIsListening(true);
+    setAriaFeedback('Microfone ativado. Ouvindo sua fala...');
+
+    setTimeout(() => {
+      const captured = 'Faço marmitas e bolos caseiros';
+      setBusinessName(captured);
+      setIsListening(false);
+      setAriaFeedback(`Entendido por voz: ${captured}`);
+    }, 1500);
+  };
+
+  const handleChipClick = (chip: string) => {
+    setBusinessName(chip);
+    setAriaFeedback(`Categoria selecionada: ${chip}`);
+  };
+
+  const handleNextStep = () => {
+    if (selectedSensory) {
+      setStep(2);
+      setAriaFeedback('Avançou para o Passo 2 de 2. O que você faz ou vende no seu negócio?');
+    }
+  };
+
+  const handleFinish = () => {
+    if (!businessName.trim()) return;
+
+    setShowSuccessModal(true);
+    setAriaFeedback('Cadastro concluído com sucesso. Bem-vinda ao Conectadas Hub!');
+
+    setTimeout(() => {
+      onComplete({
+        name: 'Jussara',
+        category: businessName.trim(),
+        sensoryPreference: selectedSensory || 'standard',
+        onboardingCompleted: true,
+      });
+    }, 1800);
+  };
+
+  const headerInstructions =
+    step === 1
+      ? 'Passo 1 de 2. Escolha como você prefere usar o aplicativo: Leitor de tela e voz, Libras e linguagem simples ou Padrão simples com toque e áudio. Depois toque em continuar.'
+      : 'Passo 2 de 2. Diga ou digite o que você faz ou vende no seu negócio. Toque no botão grande para falar ou escolha um dos atalhos rápidos.';
+
+  return (
+    <div className="flex flex-col min-h-screen bg-[#FAF8F5] text-[#1A1A2E] pb-28">
+      {/* Região oculta para leitores de tela anunciarem mudanças dinâmicas */}
+      <div className="sr-only" aria-live="polite" role="status">
+        {ariaFeedback}
+      </div>
+
+      <AccessibleHeader
+        title="Conectadas Hub"
+        subtitle={step === 1 ? 'Como prefere usar o app' : 'O que você faz ou vende'}
+        stepIndicator={`Passo ${step} de 2`}
+        instructionTextToSpeak={headerInstructions}
+        showBack={step === 2}
+        onBack={() => setStep(1)}
+      />
+
+      <main className="flex-1 px-4 py-5 max-w-[440px] w-full mx-auto">
+        {step === 1 && (
+          <section aria-labelledby="step1-heading" className="space-y-4">
+            <div>
+              <h2
+                id="step1-heading"
+                className="text-2xl font-black text-[#1A1A2E] leading-snug tracking-tight"
+              >
+                Como você prefere usar o aplicativo?
+              </h2>
+              <p className="mt-1 text-base text-[#4B5563]">
+                Você pode mudar isso depois nas configurações a qualquer hora.
+              </p>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Forma de uso do aplicativo"
+              className="space-y-3 pt-2"
+            >
+              {SENSORY_OPTIONS.map((option) => {
+                const isSelected = selectedSensory === option.id;
+                const IconComponent = option.icon;
+
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => handleSelectSensory(option)}
+                    className={`w-full text-left p-4 rounded-2xl transition-all focus:outline-none focus:ring-4 focus:ring-[#B8E93B] flex items-start gap-3.5 min-h-[84px] shadow-sm ${
+                      isSelected
+                        ? 'bg-[#FFFFFF] border-[3px] border-[#5B21B6] shadow-md ring-1 ring-[#5B21B6]'
+                        : 'bg-white border-2 border-[#CBD5E1] hover:border-[#94A3B8]'
+                    }`}
+                  >
+                    <div
+                      className={`p-3 rounded-xl flex items-center justify-center shrink-0 ${
+                        isSelected ? 'bg-[#5B21B6] text-white' : 'bg-[#FAF8F5] text-[#5B21B6]'
+                      }`}
+                    >
+                      <IconComponent className="w-6 h-6" aria-hidden="true" />
+                    </div>
+
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-lg font-bold text-[#1A1A2E] leading-tight">
+                          {option.title}
+                        </span>
+                        {isSelected && (
+                          <span className="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider text-[#5B21B6] bg-[#F3E8FF] px-2.5 py-0.5 rounded-full border border-[#8B5CF6]">
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                            Selecionado
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm text-[#4B5563] leading-relaxed">
+                        {option.description}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedSensory === 'libras' && (
+              <div className="pt-2">
+                <LibrasContainer
+                  titleBadge="Tradutor em Libras Ativo"
+                  currentPhrase="Opção de Libras ativada. Teremos sinalização e linguagem simples."
+                  subtitles={[
+                    'Você escolheu Libras e Linguagem Simples.',
+                    'Textos diretos e apoio visual em todas as telas.',
+                    'Clique no botão roxo Continuar para seguir.',
+                  ]}
+                />
+              </div>
+            )}
+          </section>
+        )}
+
+        {step === 2 && (
+          <section aria-labelledby="step2-heading" className="space-y-4">
+            <div>
+              <h2
+                id="step2-heading"
+                className="text-2xl font-black text-[#1A1A2E] leading-snug tracking-tight"
+              >
+                O que você faz ou vende no seu negócio?
+              </h2>
+              <p className="mt-1 text-base text-[#4B5563]">
+                Isso ajuda a personalizar seus produtos e o controle do seu dinheiro.
+              </p>
+            </div>
+
+            {/* Botão Gigante de Captura de Voz */}
+            <button
+              type="button"
+              onClick={handleSimulateVoiceInput}
+              aria-label={
+                isListening
+                  ? 'Ouvindo sua resposta com o microfone ativado...'
+                  : 'Falar o que você vende usando o microfone'
+              }
+              className={`w-full min-h-[64px] py-4 px-5 rounded-2xl font-black text-lg sm:text-xl flex items-center justify-center gap-3 transition-all shadow-md focus:outline-none focus:ring-4 focus:ring-[#B8E93B] ${
+                isListening
+                  ? 'bg-[#D94E34] text-white animate-pulse ring-4 ring-[#FEF2F2]'
+                  : 'bg-[#B8E93B] text-[#1B3320] hover:bg-[#a6d82e] active:scale-[0.99]'
+              }`}
+            >
+              <Mic
+                className={`w-7 h-7 ${isListening ? 'animate-bounce text-white' : 'text-[#1B3320]'}`}
+                aria-hidden="true"
+              />
+              <span>{isListening ? 'Ouvindo você falar...' : 'Falar meu negócio'}</span>
+            </button>
+
+            {/* Campo de Texto Simples e Acessível */}
+            <div className="pt-2">
+              <label
+                htmlFor="business-input"
+                className="block text-base font-bold text-[#1A1A2E] mb-1.5"
+              >
+                Ou digite aqui:
+              </label>
+              <input
+                id="business-input"
+                type="text"
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder="Exemplo: Marmitas e bolos caseiros"
+                className="w-full min-h-[56px] px-4 rounded-xl border-2 border-[#CBD5E1] bg-white text-lg font-medium text-[#1A1A2E] placeholder-[#94A3B8] focus:border-[#5B21B6] focus:ring-4 focus:ring-[#F3E8FF] focus:outline-none"
+              />
+            </div>
+
+            {/* Chips de Atalho Rápido */}
+            <div className="pt-2">
+              <span className="block text-sm font-bold text-[#4B5563] mb-2">
+                Atalhos rápidos para tocar:
+              </span>
+              <div className="grid grid-cols-2 gap-2.5">
+                {BUSINESS_CHIPS.map((chip) => {
+                  const isChipActive = businessName === chip;
+                  return (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => handleChipClick(chip)}
+                      className={`min-h-[52px] px-3 py-2 rounded-xl text-sm font-bold border-2 transition-all flex items-center justify-center text-center focus:outline-none focus:ring-4 focus:ring-[#B8E93B] ${
+                        isChipActive
+                          ? 'bg-[#5B21B6] text-white border-[#5B21B6] shadow-sm'
+                          : 'bg-white text-[#1A1A2E] border-[#CBD5E1] hover:border-[#5B21B6]'
+                      }`}
+                    >
+                      {chip}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Barra de Ação Fixa Inferior */}
+      <footer className="fixed bottom-0 left-0 right-0 z-30 max-w-[440px] mx-auto bg-white/95 backdrop-blur-sm border-t-2 border-[#CBD5E1] p-4 shadow-lg">
+        {step === 1 ? (
+          <button
+            type="button"
+            disabled={!selectedSensory}
+            onClick={handleNextStep}
+            aria-disabled={!selectedSensory}
+            className={`w-full min-h-[56px] rounded-xl font-black text-lg transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-[#B8E93B] ${
+              selectedSensory
+                ? 'bg-[#5B21B6] text-white hover:bg-[#4C1D95] active:scale-[0.99] shadow-md'
+                : 'bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
+            }`}
+          >
+            Continuar
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!businessName.trim()}
+            onClick={handleFinish}
+            aria-disabled={!businessName.trim()}
+            className={`w-full min-h-[56px] rounded-xl font-black text-lg transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-[#B8E93B] ${
+              businessName.trim()
+                ? 'bg-[#5B21B6] text-white hover:bg-[#4C1D95] active:scale-[0.99] shadow-md'
+                : 'bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
+            }`}
+          >
+            <Sparkles className="w-5 h-5 text-[#B8E93B]" aria-hidden="true" />
+            Começar agora
+          </button>
+        )}
+      </footer>
+
+      {/* Modal/Aviso de Boas-Vindas Acessível */}
+      {showSuccessModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="welcome-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full border-4 border-[#B8E93B] text-center shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="w-16 h-16 rounded-full bg-[#DCFCE7] text-[#15803D] flex items-center justify-center mx-auto mb-4 border-2 border-[#15803D]">
+              <CheckCircle2 className="w-10 h-10" aria-hidden="true" />
+            </div>
+            <h3 id="welcome-modal-title" className="text-2xl font-black text-[#1A1A2E]">
+              Tudo pronto, Jussara!
+            </h3>
+            <p className="mt-2 text-base text-[#4B5563] font-medium leading-relaxed">
+              Seu perfil de <strong>{businessName}</strong> foi criado com sucesso. Entrando no seu painel seguro...
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
