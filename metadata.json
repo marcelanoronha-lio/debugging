@@ -1,0 +1,6 @@
+{
+  "name": "Respiro Seguro",
+  "description": "Plataforma de gestão financeira simples e soberana para microempreendedores autônomos separarem negócio e casa e comprovarem sua capacidade de pagamento.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

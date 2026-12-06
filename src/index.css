@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --color-terracota: #C85A32;
+  --color-petroleo: #19272E;
+  --color-seiva: #226D54;
+  --color-seiva-bg: #EBF5F0;
+  --color-alerta: #BA2D2D;
+  --color-alerta-bg: #FDF2F2;
+  --color-canvas: #FBF9F5;
+  --color-apoio: #F2EFE9;
+  --color-borda: #E7E2D8;
+  --color-ardosia: #4F616B;
+}
+
+@layer base {
+  html {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #F2EFE9;
+    color: #19272E;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom tactile range slider for Etapa 5 */
+input[type="range"].respiro-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 9999px;
+  background: #E7E2D8;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].respiro-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #19272E;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(25, 39, 46, 0.25);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].respiro-slider::-webkit-slider-thumb:active {
+  transform: scale(1.1);
+}
+
+input[type="range"].respiro-slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #19272E;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(25, 39, 46, 0.25);
+  cursor: pointer;
+}
+
+@keyframes voiceBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-voice-bar {
+  animation: voiceBar 0.85s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-voice-bar {
+    animation: none;
+    transform: scaleY(0.65);
+  }
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
